@@ -1,58 +1,241 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# DwiGear - Sistem Peminjaman Alat SMK TI Dwiguna
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem manajemen peminjaman alat/peralatan laboratorium untuk SMK TI Dwiguna. Dibangun dengan Laravel 13, Tailwind CSS 4, dan Pest.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 3 Panel Berbasis Role
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Role | Username | Password | Fitur |
+|------|----------|----------|-------|
+| **Admin** | `admin` | `password` | Kelola user, kategori, alat, peminjaman, pengembalian, log aktivitas |
+| **Petugas** | `petugas` | `password` | Persetujuan peminjaman, terbitkan kode, verifikasi pengembalian, laporan |
+| **Peminjam** | `budi` / `siti` | `password` | Browse alat, keranjang, ajukan pinjam, redeem kode, ajukan kembali |
 
-## Learning Laravel
+### Alur Peminjaman (6 Kode Unik)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. **Pengajuan** → Peminjam pilih alat → ajukan
+2. **Persetujuan** → Petugas setujui/tolak → terbitkan **Kode Pinjam (6 char)**
+3. **Ambil Alat** → Peminjam redeem **Kode Pinjam** → status `Dipinjam`
+4. **Ajukan Kembali** → Peminjam ajukan pengembalian
+5. **Verifikasi** → Petugas cek kondisi → terbitkan **Kode Kembali (6 char)**
+6. **Selesai** → Peminjam redeem **Kode Kembali** → status `Dikembalikan`
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Persyaratan Sistem
 
-## Agentic Development
+- **PHP** >= 8.3
+- **Composer** 2.x
+- **Node.js** >= 20 + npm
+- **MySQL** >= 8.0 / MariaDB >= 10.6
+- **Git**
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
+
+## Instalasi Cepat (One-Command)
 
 ```bash
-composer require laravel/boost --dev
+# Clone & masuk direktori
+git clone <repository-url> peminjaman-alat
+cd peminjaman-alat
 
-php artisan boost:install
+# Jalankan setup otomatis (install deps, env, key, migrate, seed, build assets)
+composer run setup
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+> Script `composer run setup` akan:
+> 1. `composer install`
+> 2. Copy `.env.example` → `.env`
+> 3. Generate `APP_KEY`
+> 4. `php artisan migrate --force`
+> 5. `npm install --ignore-scripts`
+> 6. `npm run build`
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Instalasi Manual (Step-by-Step)
 
-## Code of Conduct
+### 1. Install Dependensi PHP
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+composer install
+```
 
-## Security Vulnerabilities
+### 2. Konfigurasi Environment
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-## License
+Edit `.env` sesuaikan database:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=dwigear
+DB_USERNAME=root
+DB_PASSWORD=your_password
+
+# Opsional: nominal denda per hari (default 2000)
+DWIGEAR_DENDA_PER_HARI=2000
+```
+
+### 3. Buat Database & Migrasi
+
+```bash
+# Buat database MySQL terlebih dahulu
+mysql -u root -p -e "CREATE DATABASE dwigear CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# Jalankan migrasi + seeder
+php artisan migrate --seed
+```
+
+### 4. Install & Build Frontend Assets
+
+```bash
+npm install --ignore-scripts
+npm run build
+```
+
+---
+
+## Menjalankan Aplikasi
+
+### Development (Hot Reload)
+
+```bash
+composer run dev
+```
+
+Menjalankan secara bersamaan:
+- **PHP Server** → `http://localhost:8000`
+- **Queue Worker** → memproses job background
+- **Vite Dev Server** → hot reload CSS/JS
+
+### Production
+
+```bash
+# Optimasi
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+# Jalankan server
+php artisan serve --host=0.0.0.0 --port=8000
+
+# Jalankan queue worker (terminal terpisah)
+php artisan queue:work --daemon
+```
+
+---
+
+## Testing
+
+```bash
+# Jalankan semua test (Pest)
+composer run test
+
+# Atau langsung
+php artisan test
+
+# Test spesifik
+php artisan test --filter=DwiGearWorkflowTest
+```
+
+---
+
+## Struktur Project Penting
+
+```
+app/
+├── Enums/              # UserRole, StatusPeminjaman, KondisiAlat
+├── Http/
+│   ├── Controllers/    # Admin, Petugas, Peminjam, Auth
+│   └── Middleware/     # RoleMiddleware, PreventBackHistory
+├── Models/             # User, Alat, Kategori, Peminjaman, DetailPeminjaman, Pengembalian, LogAktivitas
+└── Services/           # PeminjamanService, UniqueCodeGenerator, ActivityLogger
+
+database/
+├── migrations/         # Schema tabel + MySQL routines (trigger, function)
+├── seeders/            # DatabaseSeeder (data demo lengkap)
+└── factories/          # Model factories untuk testing
+
+resources/views/
+├── admin/              # Panel admin
+├── petugas/            # Panel petugas
+├── peminjam/           # Panel peminjam
+├── components/         # Blade components (badge, card, OTP input)
+└── layouts/            # app.blade.php, guest.blade.php
+
+routes/web.php          # Semua route web (3 panel + auth)
+```
+
+---
+
+## Konfigurasi Tambahan
+
+### Denda Keterlambatan
+
+Default `2000` per hari. Ubah di `.env`:
+
+```env
+DWIGEAR_DENDA_PER_HARI=5000
+```
+
+### Session & Queue
+
+Menggunakan database driver (sudah dikonfigurasi di `.env.example`):
+
+```env
+SESSION_DRIVER=database
+QUEUE_CONNECTION=database
+CACHE_STORE=database
+```
+
+---
+
+## Akun Demo (Setelah `migrate --seed`)
+
+| Role | Username | Password | Nama |
+|------|----------|----------|------|
+| Admin | `admin` | `password` | Administrator IT |
+| Petugas | `petugas` | `password` | Raka Pratama |
+| Peminjam | `budi` | `password` | Budi Santoso (XII RPL 1) |
+| Peminjam | `siti` | `password` | Siti Rahma (XI TKJ 2) |
+
+---
+
+## Troubleshooting
+
+### "Unable to locate file in Vite manifest"
+```bash
+npm run build
+# atau untuk development
+npm run dev
+```
+
+### Permission Error Storage
+```bash
+chmod -R 775 storage bootstrap/cache
+```
+
+### Key Already Set / APP_KEY Error
+```bash
+php artisan key:generate --force
+```
+
+### Database Connection Refused
+- Pastikan MySQL service running
+- Cek kredensial di `.env`
+- Pastikan database `dwigear` sudah dibuat
+
+---
+
+## Lisensi
+
+Proyek ini untuk keperluan UKK / pembelajaran SMK TI Dwiguna.
